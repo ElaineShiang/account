@@ -1020,6 +1020,7 @@ input[type=number]::-webkit-inner-spin-button{opacity:1}
     <div style="font-size:11px;color:var(--muted);margin-bottom:12px">
       填完後自動同步到學費頁記錄
     </div>
+    <div id="tqHint" style="display:none;font-size:13px;background:#e7f4ed;color:#1f6b47;border-radius:9px;padding:8px 10px;margin:-4px 0 12px;line-height:1.6"></div>
     <!-- 孩子選擇 -->
     <div class="fr">
       <label class="fl">孩子</label>
@@ -3888,6 +3889,7 @@ function renderSk(){
 // ══ 學費快填（收支→學費自動同步）══
 let tqChild = 'nora', tqAmount = 0, tqDate = '';
 function onQCatChange(val){
+  if(val==='孩子費用'){ const p=document.getElementById('qPay'); if(p&&!p.value){ const v=tuiTopPay(); if([...p.options].some(o=>o.value===v)) p.value=v; } }
   if(val==='孩子費用') setTimeout(()=>openTuiQuick(),100);
   else if(val==='薪資入帳') setTimeout(()=>openSalQuick(),100);
   else if(val==='配息') setTimeout(()=>openDivQuick(),100);
@@ -3902,8 +3904,53 @@ function openTuiQuick(){
   // 把金額帶入視窗的金額欄，讓使用者可以確認或修改
   const amtEl=document.getElementById('tqAmt');
   if(amtEl) amtEl.value = tqAmount || '';
+  // 備註直接沿用收支的備註，不用再打一次
+  const qNote=(document.getElementById('qNote')?.value||'').trim();
+  document.getElementById('tqNote').value=qNote;
+  // 從學費歷史猜孩子、學校、類別
+  const g=guessTui(qNote), hint=document.getElementById('tqHint');
+  if(g){
+    setTqChild(g.child); document.getElementById('tqSch').value=g.school||'';
+    if(g.category) document.getElementById('tqCat').value=g.category;
+    hint.innerHTML=`✨ 已依「${g.why}」帶入：<b>${g.child==='nora'?'Nora':'Dennis'} · ${g.school||'（請填學校）'} · ${(document.getElementById('tqCat').selectedOptions[0]||{}).textContent||''}</b><br>${g.school?'確認沒問題直接按同步就好':'請補上學校名稱再同步'}`;
+    hint.style.display='';
+  } else hint.style.display='none';
+  // 付款方式：收支有選就沿用，沒有就用學費最常用的
+  setTqPay(getPayVal('qPay','qPayOther')||tuiTopPay());
   updateTqActual();
   document.getElementById('tuiQuickModal').classList.add('on');
+}
+function tuiAll(){ return [...(tuitionN||[]).map(x=>({...x,child:'nora'})),...(tuitionD||[]).map(x=>({...x,child:'dennis'}))].sort((a,b)=>String(b.date).localeCompare(String(a.date))); }
+function tuiTopPay(){
+  const c={}; tuiAll().slice(0,24).forEach(x=>{ if(x.payment) c[x.payment]=(c[x.payment]||0)+1; });
+  (records||[]).filter(r=>r.cat==='孩子費用'&&r.payment).forEach(r=>{ c[r.payment]=(c[r.payment]||0)+1; });
+  let best='台灣行動支付',bn=0; for(const [k,v] of Object.entries(c)) if(v>bn){best=k;bn=v;}
+  return best;
+}
+function setTqPay(v){
+  const sel=document.getElementById('tqPay'); if(!sel||!v) return;
+  const map={'Line Pay':'中信 Line Pay','LINE Pay':'中信 Line Pay'}; v=[...sel.options].some(o=>o.value===v)?v:(map[v]||v);
+  if(![...sel.options].some(o=>o.value===v)){ const o=document.createElement('option'); o.textContent=v; sel.appendChild(o); }
+  sel.value=v;
+}
+const TUI_CAT_KW=[['安親','aftercare'],['才藝','talent'],['補習','cram'],['公托','daycare'],['托嬰','nursery'],['國小','primary'],['大幼','bigkinder'],['幼兒園','kinder'],['幼稚園','kinder']];
+function guessTui(note){
+  const all=tuiAll(); if(!note) return null;
+  const k=itemKey(note), low=note.toLowerCase();
+  let child=null;
+  if(/nora|諾/i.test(note)) child='nora'; else if(/dennis|丹/i.test(note)) child='dennis';
+  const kwCat=(TUI_CAT_KW.find(([w])=>note.includes(w))||[])[1];
+  let best=null,bs=0,why='';
+  for(const x of all){
+    let sc=0,w='';
+    if(x.note && itemKey(x.note)===k){ sc=100; w='上次同樣的項目'; }
+    else if(x.school && k && (k.includes(itemKey(x.school))||itemKey(x.school).includes(k))){ sc=60; w='學校名稱'; }
+    else if(kwCat && x.category===kwCat){ sc=30; w='費用類別'; }
+    if(child && x.child===child) sc+=5;
+    if(sc>bs){ best=x; bs=sc; why=w; }   // all 已依日期新→舊排序，同分取最近一筆
+  }
+  if(!best){ return kwCat||child ? {child:child||'nora',school:'',category:kwCat,why:'備註關鍵字'} : null; }
+  return {child:child||best.child, school:best.school, category:(bs<60&&kwCat)||best.category, why};
 }
 function closeTuiQuick(){document.getElementById('tuiQuickModal').classList.remove('on')}
 function setTqChild(c){
