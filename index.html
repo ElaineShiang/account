@@ -1639,7 +1639,25 @@ function bizReimbMap(){
     } else tid = b.ref;
     if(tid!=null) m[String(tid)] = (m[String(tid)]||0) + (+r.amount||0);
   });
+  // 薪資單上的「差旅申請」「代墊」是公司還你先墊的錢：從那筆薪資入帳扣掉，不算收入
+  // （跟上面「出差請款標記已入帳」取較大的，避免重複扣）
+  (records||[]).forEach(r=>{
+    if(r.type!=='income' || r.cat!=='薪資入帳') return;
+    const sl=salForRec(r); if(!sl) return;
+    const d=salReimb(sl); if(!d) return;
+    const k=String(r.id); m[k]=Math.max(m[k]||0, d);
+  });
   return m;
+}
+const SAL_REIMB_LABELS=['差旅申請','代墊'];
+function salReimb(sl){ return ((sl&&sl.items)||[]).filter(i=>SAL_REIMB_LABELS.includes(i.label)).reduce((a,i)=>a+(+i.amount||0),0); }
+function salForRec(r){
+  const sal=salaries||[];
+  const mt=String(r.note||'').match(/(\d{4})\s*年\s*(\d{1,2})\s*月/);
+  if(mt){ const s=sal.find(x=>+x.year===+mt[1] && +x.month===+mt[2]); if(s) return s; }
+  // 沒寫月份：找金額相同、月份在入帳日前後一個月內的薪資
+  const dt=new Date(String(r.date).slice(0,10)); if(isNaN(dt)) return null;
+  return sal.find(x=>Math.abs((+x.total||0)-(+r.amount||0))<1 && Math.abs((dt.getFullYear()*12+dt.getMonth()+1)-(x.year*12+x.month))<=1) || null;
 }
 function plAmt(r, m){
   if(!r) return 0;
@@ -2438,6 +2456,15 @@ function buildRecRow(r, showDate){
     if(_bs==='claimed') badge.style.background = 'var(--gold)';
     badge.textContent = _bs==='paid' ? '💼已入帳' : _bs==='claimed' ? '💼已請款' : '💼待請款';
     rn.appendChild(badge);
+  }
+  if(r.type==='income' && r.cat==='薪資入帳') {
+    const _d = salReimb(salForRec(r));
+    if(_d) {
+      const sb = document.createElement('span');
+      sb.style.cssText = 'background:var(--muted);color:#fff;font-size:9px;padding:1px 5px;border-radius:5px;margin-right:4px;vertical-align:middle';
+      sb.textContent = '💼含代墊 '+fmt(_d)+' 不計收入';
+      rn.appendChild(sb);
+    }
   }
   if(PL_EXCL_CATS.includes(r.cat)) {
     const nb = document.createElement('span');
@@ -4404,8 +4431,8 @@ function renderSalWithSearch() {
   }));
   const yrOrder=Object.keys(bY).sort((a,b)=>pref==='date_asc'?a-b:b-a);
   el.innerHTML = yrOrder.map(y=>{
-    const its=bY[y], yt=its.reduce((a,b)=>a+b.total,0);
-    return`<div class="card"><div class="yr-sum"><b>${y}年</b> 年薪 <b>${fmt(yt)}</b></div>
+    const its=bY[y], yt=its.reduce((a,b)=>a+b.total,0), yr=its.reduce((a,b)=>a+salReimb(b),0);
+    return`<div class="card"><div class="yr-sum"><b>${y}年</b> 年薪 <b>${fmt(yt-yr)}</b>${yr?`<span style="font-size:12px;color:var(--muted);margin-left:8px">（另有差旅代墊 ${fmt(yr)} 不算薪水）</span>`:''}</div>
       ${its.map(s=>`<div class="salc">
         <div class="fb" style="margin-bottom:6px;cursor:pointer" onclick="toggleSalDetail(${s.id})">
           <span style="font-weight:600;font-size:13px"><span id="sal-arrow-${s.id}" style="display:inline-block;width:12px;color:var(--muted)">▸</span>${s.year}/${String(s.month).padStart(2,'0')}</span>
