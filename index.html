@@ -4,6 +4,9 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <meta name="theme-color" content="#1a1a2e">
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<meta http-equiv="Pragma" content="no-cache">
+<meta http-equiv="Expires" content="0">
 <title>家庭記帳本</title>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@400;500;600;700&family=DM+Mono:wght@400;500&family=Playfair+Display:ital,wght@0,700;1,400&display=swap" rel="stylesheet">
 <style>
@@ -137,18 +140,25 @@ body{font-family:'Noto Serif TC',serif;background:var(--paper);color:var(--ink);
 .hist-it small{color:var(--muted);font-size:11px;white-space:nowrap;align-self:center}
 
 
-/* 編輯視窗：放大欄位，手機好點好改 */
-#eModal .modal{max-height:94vh;padding:20px 16px 34px}
-#eModal .modal-ttl{font-size:19px}
-#eModal .fl{font-size:14px;margin-bottom:5px}
-#eModal .fi,#eModal .fs{font-size:17px;padding:13px 14px;border-radius:11px;min-height:50px}
-#eModal .fs{padding-right:34px}
-#eModal textarea.fi{line-height:1.6;resize:vertical;min-height:96px;font-family:inherit}
-#eModal .tb{font-size:16px;padding:11px}
-#eModal .fr{margin-bottom:14px}
-#eModal .sbtn{font-size:17px;padding:15px}
-#eModal #eBiz{width:22px!important;height:22px!important}
-#eModal label span[style*="font-size:13px"]{font-size:15px!important}
+/* 快速記帳、編輯視窗：放大欄位，手機好點好改 */
+#eModal .modal,#qModal .modal{max-height:94vh;padding:20px 16px calc(28px + env(safe-area-inset-bottom))}
+#eModal .modal-ttl,#qModal .modal-ttl{font-size:19px}
+#eModal .fl,#qModal .fl{font-size:14px;margin-bottom:6px}
+#eModal .fi,#eModal .fs,#qModal .fi,#qModal .fs{font-size:17px;padding:13px 14px;border-radius:11px;min-height:52px;width:100%}
+#eModal .fs,#qModal .fs{padding-right:34px}
+#eModal textarea.fi,#qModal textarea.fi{line-height:1.6;resize:vertical;min-height:100px;font-family:inherit;display:block}
+#eModal .tb,#qModal .tb{font-size:16px;padding:12px}
+#eModal .fr,#qModal .fr{margin-bottom:16px}
+#eModal .sbtn,#qModal .sbtn{font-size:17px;padding:15px}
+#eModal #eBiz,#qModal #qBiz{width:22px!important;height:22px!important}
+#eModal label span[style*="font-size:13px"],#qModal label span[style*="font-size:13px"]{font-size:15px!important}
+/* 手機：一列一個欄位，不再兩個擠在一起 */
+@media (max-width:600px){
+  #eModal .fr2,#qModal .fr2{grid-template-columns:1fr;gap:16px}
+  #eModal .fr2>div,#qModal .fr2>div{min-width:0}
+}
+.upd-bar{position:fixed;left:12px;right:12px;bottom:calc(76px + env(safe-area-inset-bottom));z-index:500;background:#1a1a2e;color:#fff;border-radius:12px;padding:12px 14px;display:flex;align-items:center;gap:10px;font-size:14px;box-shadow:0 6px 20px rgba(0,0,0,.25)}
+.upd-bar button{margin-left:auto;background:var(--gold);color:#1a1a2e;border:none;border-radius:8px;padding:8px 14px;font-size:14px;font-weight:700}
 :root{--a-inc:#1f8a5c;--a-exp:#c0532a}
 #pg-analysis .ct{font-size:15px;font-weight:700;color:var(--ink);letter-spacing:.5px}
 #pg-analysis .ttl{font-size:22px}
@@ -722,7 +732,7 @@ input[type=number]::-webkit-inner-spin-button{opacity:1}
     <div class="fr"><label class="fl">金額 *</label>
       <input class="fi" type="number" id="qAmt" inputmode="numeric" placeholder="0" style="font-size:24px;text-align:center;font-weight:600">
     </div>
-    <div class="fr"><label class="fl">備註</label><input class="fi" type="text" id="qNote" placeholder="說明（可留空）"></div>
+    <div class="fr"><label class="fl">備註</label><textarea class="fi" id="qNote" rows="2" enterkeyhint="done" placeholder="說明（可留空）"></textarea></div>
     <label style="display:flex;align-items:center;gap:10px;padding:8px 12px;background:var(--cream);border-radius:9px;margin-bottom:10px;cursor:pointer">
       <input type="checkbox" id="qBiz" style="width:18px;height:18px;cursor:pointer;accent-color:var(--sky)">
       <span style="font-size:13px;flex:1">
@@ -2019,7 +2029,7 @@ async function submitQ() {
     date: document.getElementById('qDate').value||today(),
     type: qT, amount: amt,
     cat:  document.getElementById('qCat').value,
-    note: document.getElementById('qNote').value.trim(),
+    note: document.getElementById('qNote').value.replace(/\s*\n\s*/g,' ').trim(),
     payment: getPayVal('qPay','qPayOther'),
     isBiz: document.getElementById('qBiz')?.checked||false
   };
@@ -2198,7 +2208,25 @@ async function applyUnify(){
 
 function autoGrowE(){const t=document.getElementById('eNote');if(!t)return;t.style.height='auto';t.style.height=Math.max(t.scrollHeight+2,96)+'px';}
 document.addEventListener('input',e=>{if(e.target&&e.target.id==='eNote')autoGrowE()});
-document.addEventListener('keydown',e=>{if(e.target&&e.target.id==='eNote'&&e.key==='Enter'){e.preventDefault();e.target.blur();}});
+document.addEventListener('keydown',e=>{if(e.target&&(e.target.id==='eNote'||e.target.id==='qNote')&&e.key==='Enter'&&!e.isComposing){e.preventDefault();e.target.blur();}});
+document.addEventListener('input',e=>{if(e.target&&e.target.id==='qNote'){const t=e.target;t.style.height='auto';t.style.height=Math.max(t.scrollHeight+2,100)+'px';}});
+
+// ══ 版本檢查：手機瀏覽器常會留著舊版網頁，有新版就提示更新 ══
+const APP_VER='2026-12-10a';
+async function checkAppVersion(){
+  try{
+    if(location.protocol==='file:') return;
+    const res=await fetch(location.pathname+'?vc='+Date.now(),{cache:'no-store'});
+    const txt=await res.text(); const m=txt.match(/const APP_VER='([^']+)'/);
+    if(m && m[1]!==APP_VER && !document.getElementById('updBar')){
+      const bar=document.createElement('div'); bar.id='updBar'; bar.className='upd-bar';
+      bar.innerHTML='🔄 記帳本有新版本<button onclick="location.replace(location.pathname+\'?v=\'+Date.now())">立即更新</button>';
+      document.body.appendChild(bar);
+    }
+  }catch(e){}
+}
+window.addEventListener('load',()=>setTimeout(checkAppVersion,3000));
+document.addEventListener('visibilitychange',()=>{ if(!document.hidden) checkAppVersion(); });
 // ══ 編輯 ══
 let eT = 'expense';
 function openE(id) {
@@ -5259,7 +5287,7 @@ function drawPlanDonut(id,cats) {
   // 初始日期
   const now = new Date();
   const hdrDate = document.getElementById('hdrDate');
-  if(hdrDate) hdrDate.textContent = now.getFullYear()+'/'+(now.getMonth()+1)+'/'+now.getDate()+' 週'+'日一二三四五六'[now.getDay()];
+  if(hdrDate) hdrDate.textContent = now.getFullYear()+'/'+(now.getMonth()+1)+'/'+now.getDate()+' 週'+'日一二三四五六'[now.getDay()]+'　·　版本 '+APP_VER;
 
   // 初始化各頁面需要的 UI
   ['tDt','skDt','svDt'].forEach(id=>{const el=document.getElementById(id);if(el)el.value=today();});
