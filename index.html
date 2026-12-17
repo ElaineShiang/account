@@ -209,6 +209,27 @@ body{font-family:'Noto Serif TC',serif;background:var(--paper);color:var(--ink);
 .un-chip.e{background:#fff;border:1px dashed var(--border);color:var(--muted)}
 .un-sel{font-size:15px!important;padding:7px 30px 7px 10px!important}
 .un-n{font-size:12px;color:var(--rust);text-align:right;margin-top:4px}
+.bd-row{display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid var(--border);border-radius:11px;margin-bottom:8px;background:var(--card);cursor:pointer}
+.bd-row.off{opacity:.45}
+.bd-row input{width:20px;height:20px;accent-color:var(--ink);flex-shrink:0}
+.bd-m{flex:1;min-width:0}.bd-m b{display:block;font-size:15px}.bd-m small{color:var(--muted);font-size:12px}
+.bd-a{font-family:'DM Mono',monospace;font-size:16px;color:var(--inc);font-weight:600}
+.note-lbl{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}
+.note-lbl .fl{margin-bottom:0!important}
+.note-full{border:1px solid var(--border);background:var(--paper);color:var(--sky);border-radius:8px;font-size:13px;padding:5px 10px;font-family:inherit;cursor:pointer}
+.note-ed{display:flex;flex-direction:column}
+.note-tip{font-size:13px;color:var(--muted);line-height:1.6;margin-bottom:10px}
+.note-ed-ta{flex:1;width:100%;min-height:40vh;font-size:20px;line-height:2;padding:14px 16px;border:1.5px solid var(--gold);border-radius:12px;background:var(--paper);font-family:inherit;resize:none;outline:none;
+  background-image:linear-gradient(transparent calc(2em - 1px),#e8e0cc calc(2em - 1px));background-size:100% 2em;background-attachment:local;background-position:0 14px}
+.m-actions{position:sticky;bottom:calc(-28px - env(safe-area-inset-bottom));background:var(--card);padding:10px 0 calc(10px + env(safe-area-inset-bottom));margin-bottom:calc(-28px - env(safe-area-inset-bottom));z-index:2;border-top:1px solid var(--cream)}
+/* 手機：記帳、編輯、備註編輯都改成全螢幕 */
+@media (max-width:600px){
+  #eModal .modal,#qModal .modal,#noteEdModal .modal{width:100%;height:100dvh;max-height:100dvh;border-radius:0;padding-top:calc(16px + env(safe-area-inset-top))}
+  #eModal,#qModal,#noteEdModal{align-items:stretch}
+  #noteEdModal .modal{padding-bottom:0}
+  #eModal .fr2.m-actions,#noteEdModal .fr2.m-actions{grid-template-columns:1fr 1fr;gap:10px}
+}
+#noteEdModal .m-actions{position:static;margin:12px 0 0;padding:0 0 calc(14px + env(safe-area-inset-bottom));border-top:none}
 .modal{background:var(--card);border-radius:20px 20px 0 0;padding:18px 14px 30px;width:100%;max-height:88vh;overflow-y:auto}
 .modal-ttl{font-family:'Playfair Display',serif;font-size:16px;margin-bottom:13px;display:flex;justify-content:space-between;align-items:center}
 .modal-x{width:28px;height:28px;border-radius:50%;background:var(--cream);border:none;font-size:15px;cursor:pointer;display:flex;align-items:center;justify-content:center;color:var(--muted)}
@@ -286,6 +307,7 @@ input[type=number]::-webkit-inner-spin-button{opacity:1}
     <button class="srch-clr" onclick="clearSrch()">清除</button>
   </div>
   <div style="display:flex;justify-content:flex-end;gap:6px;margin-bottom:8px">
+    <button onclick="openBankDiv('')" style="padding:5px 14px;border-radius:16px;border:1.5px solid var(--border);background:var(--paper);font-size:12px;color:var(--muted);cursor:pointer;font-family:'Noto Serif TC',serif;font-weight:600">📋 貼上配息</button>
     <button onclick="openUnify()" style="padding:5px 14px;border-radius:16px;border:1.5px solid var(--border);background:var(--paper);font-size:12px;color:var(--muted);cursor:pointer;font-family:'Noto Serif TC',serif;font-weight:600">🔁 統一類別</button>
     <button onclick="openCleanup()" style="padding:5px 14px;border-radius:16px;border:1.5px solid var(--border);background:var(--paper);font-size:12px;color:var(--muted);cursor:pointer;font-family:'Noto Serif TC',serif;font-weight:600">🧹 整理歷史</button>
     <button id="batchBtn" onclick="toggleBatch()" style="padding:5px 14px;border-radius:16px;border:1.5px solid var(--border);background:var(--paper);font-size:12px;color:var(--muted);cursor:pointer;font-family:'Noto Serif TC',serif;font-weight:600;transition:all .15s">
@@ -732,7 +754,7 @@ input[type=number]::-webkit-inner-spin-button{opacity:1}
     <div class="fr"><label class="fl">金額 *</label>
       <input class="fi" type="number" id="qAmt" inputmode="numeric" placeholder="0" style="font-size:24px;text-align:center;font-weight:600">
     </div>
-    <div class="fr"><label class="fl">備註</label><textarea class="fi" id="qNote" rows="2" enterkeyhint="done" placeholder="說明（可留空）"></textarea></div>
+    <div class="fr"><div class="note-lbl"><label class="fl">備註</label><button type="button" class="note-full" onclick="openNoteEd('qNote')">⤢ 全螢幕編輯</button></div><textarea class="fi" id="qNote" rows="2" enterkeyhint="done" placeholder="說明（可留空）"></textarea></div>
     <label style="display:flex;align-items:center;gap:10px;padding:8px 12px;background:var(--cream);border-radius:9px;margin-bottom:10px;cursor:pointer">
       <input type="checkbox" id="qBiz" style="width:18px;height:18px;cursor:pointer;accent-color:var(--sky)">
       <span style="font-size:13px;flex:1">
@@ -779,7 +801,7 @@ input[type=number]::-webkit-inner-spin-button{opacity:1}
         <input class="fi" type="text" id="qPayOther" placeholder="例：悠遊卡、郵局帳戶…">
       </div>
     </div>
-    <button class="sbtn" onclick="submitQ()">記帳</button>
+    <div class="m-actions"><button class="sbtn" onclick="submitQ()">記帳</button></div>
   </div>
 </div>
 
@@ -833,7 +855,7 @@ input[type=number]::-webkit-inner-spin-button{opacity:1}
       <label class="fl">其他付款方式</label>
       <input class="fi" type="text" id="ePayOther" placeholder="例：悠遊卡…">
     </div>
-    <div class="fr"><label class="fl">備註</label><textarea class="fi" id="eNote" rows="3" enterkeyhint="done"></textarea></div>
+    <div class="fr"><div class="note-lbl"><label class="fl">備註</label><button type="button" class="note-full" onclick="openNoteEd('eNote')">⤢ 全螢幕編輯</button></div><textarea class="fi" id="eNote" rows="3" enterkeyhint="done"></textarea></div>
     <label style="display:flex;align-items:center;gap:10px;padding:8px 12px;background:var(--cream);border-radius:9px;margin-bottom:10px;cursor:pointer">
       <input type="checkbox" id="eBiz" style="width:18px;height:18px;cursor:pointer;accent-color:var(--sky)">
       <span style="font-size:13px;flex:1">
@@ -842,7 +864,7 @@ input[type=number]::-webkit-inner-spin-button{opacity:1}
       </span>
     </label>
     <div id="eBizStat" style="display:none;margin:-4px 0 10px;padding:8px 12px;border:1px dashed var(--border);border-radius:9px;font-size:12px"></div>
-    <div class="fr2">
+    <div class="fr2 m-actions">
       <button class="sbtn sec" onclick="closeE()">取消</button>
       <button class="sbtn" onclick="saveE()">儲存</button>
     </div>
@@ -1291,6 +1313,38 @@ input[type=number]::-webkit-inner-spin-button{opacity:1}
     <div style="display:flex;gap:8px">
       <button class="sbtn sec" onclick="closeUnify()">取消</button>
       <button class="sbtn" id="unifyBtn" onclick="applyUnify()">套用</button>
+    </div>
+  </div>
+</div>
+
+<!-- 貼上網銀配息 Modal -->
+<div class="modal-bg" id="bankDivModal">
+  <div class="modal">
+    <div class="modal-ttl">📋 貼上元大配息紀錄
+      <button class="modal-x" onclick="closeBankDiv()">✕</button>
+    </div>
+    <div style="font-size:13px;color:var(--muted);margin-bottom:8px;line-height:1.6">在元大網銀的交易明細，把有「基金配息」的那幾列複製下來，貼到下面。會同時記成「配息」收入，並同步到投資頁。已經記過的會自動跳過。</div>
+    <textarea class="fi" id="bdText" rows="4" placeholder="在這裡貼上…" oninput="renderBankDiv()" style="font-size:14px;min-height:90px;font-family:inherit"></textarea>
+    <div id="bdList" style="margin-top:10px;max-height:46vh;overflow-y:auto"></div>
+    <div style="height:10px"></div>
+    <div style="display:flex;gap:8px">
+      <button class="sbtn sec" onclick="closeBankDiv()">取消</button>
+      <button class="sbtn" id="bdBtn" onclick="submitBankDiv()" disabled>記錄</button>
+    </div>
+  </div>
+</div>
+
+<!-- 備註全螢幕編輯 -->
+<div class="modal-bg" id="noteEdModal" style="z-index:320">
+  <div class="modal note-ed">
+    <div class="modal-ttl">📝 編輯備註
+      <button class="modal-x" onclick="closeNoteEd(false)">✕</button>
+    </div>
+    <div class="note-tip">用「+」串起來的備註會拆成一段一行，改好按「完成」會自動接回去。換行＝新的一段。</div>
+    <textarea id="noteEdText" class="note-ed-ta" spellcheck="false"></textarea>
+    <div class="fr2 m-actions">
+      <button class="sbtn sec" onclick="closeNoteEd(false)">取消</button>
+      <button class="sbtn" onclick="closeNoteEd(true)">完成</button>
     </div>
   </div>
 </div>
@@ -2212,7 +2266,7 @@ document.addEventListener('keydown',e=>{if(e.target&&(e.target.id==='eNote'||e.t
 document.addEventListener('input',e=>{if(e.target&&e.target.id==='qNote'){const t=e.target;t.style.height='auto';t.style.height=Math.max(t.scrollHeight+2,100)+'px';}});
 
 // ══ 版本檢查：手機瀏覽器常會留著舊版網頁，有新版就提示更新 ══
-const APP_VER='2026-12-10a';
+const APP_VER='2026-12-17a';
 async function checkAppVersion(){
   try{
     if(location.protocol==='file:') return;
@@ -2227,6 +2281,28 @@ async function checkAppVersion(){
 }
 window.addEventListener('load',()=>setTimeout(checkAppVersion,3000));
 document.addEventListener('visibilitychange',()=>{ if(!document.hidden) checkAppVersion(); });
+
+// ══ 備註全螢幕編輯：一段一行，好拖曳游標 ══
+let _noteEdTarget=null, _noteEdSep='+';
+function openNoteEd(id){
+  _noteEdTarget=id;
+  const v=document.getElementById(id).value||'';
+  _noteEdSep=/\s\+\s/.test(v)?' + ':'+';
+  const t=document.getElementById('noteEdText');
+  t.value=v.split('+').map(x=>x.trim()).filter((x,i,a)=>x||a.length===1).join('\n');
+  document.getElementById('noteEdModal').classList.add('on');
+  setTimeout(()=>{ t.focus(); t.setSelectionRange(t.value.length,t.value.length); },200);
+}
+function closeNoteEd(ok){
+  if(ok && _noteEdTarget){
+    const lines=document.getElementById('noteEdText').value.split('\n').map(x=>x.trim()).filter(Boolean);
+    const el=document.getElementById(_noteEdTarget);
+    el.value=lines.join(_noteEdSep);
+    el.dispatchEvent(new Event('input',{bubbles:true}));
+    if(typeof hideHist==='function') hideHist();
+  }
+  document.getElementById('noteEdModal').classList.remove('on');
+}
 // ══ 編輯 ══
 let eT = 'expense';
 function openE(id) {
@@ -4869,26 +4945,110 @@ async function submitDivQuick() {
   // 重要：要寫進「資產→股票」實際在用的同一份 flat stocks 陣列（並同步到 GS），
   // 而不是只改記憶體裡的 BUNDLE.stocks（那份跟資產頁的資料來源是分開的，之前配息同步進去
   // 之後看不到、也沒真的存到雲端，就是因為寫錯地方）。
-  const existing = stocks.find(s => s.code === code && s.name) || (BUNDLE.stocks||[]).find(s => s.code === code);
-  const name = existing?.name || code;
-  const it = {id: Date.now(), code, name, date, type: 'dividend', price: 0, shares: 0, total: 0, dividend: amt};
-  stocks.unshift(it);
-
-  // 同步更新 BUNDLE.stocks（讓「投資」頁在本次瀏覽也能看到最新總額）
-  const bStock = (BUNDLE.stocks||[]).find(s => s.code === code);
-  if(bStock) {
-    bStock.dividends = bStock.dividends || [];
-    bStock.dividends.push({date, amount: amt});
-    bStock.total_dividend = (bStock.total_dividend || 0) + amt;
-  }
-
+  const it = addDividendLocal(code, date, amt);
   closeDivQuick();
-  saveBundleStocks();  // 把彙整版本存到 localStorage，重整後還看得到
   toast('✅ 配息已同步！');
   if(curPg === 'assets') renderSk();
   if(curPg === 'invest') renderInvest();
   await pushToGS('stocks', it);
 }
+// 代號比對：雲端有時存成數字（878、50），比對時去掉前面的 0
+const normCode = c => String(c==null?'':c).trim().toUpperCase().replace(/FUND$/,'').replace(/^0+/,'');
+const STK_NAMES = {'0050':'元大台灣50','0056':'元大高股息','00878':'國泰永續高股息','00679B':'元大美債20年','00646':'元大S&P500','2412':'中華電','2330':'台積電','009816':'凱基台灣TOP50'};
+function stockInfo(code){
+  const k=normCode(code);
+  const ex = stocks.find(s => normCode(s.code)===k && s.name && normCode(s.name)!==k) || (BUNDLE.stocks||[]).find(s => normCode(s.code)===k);
+  const disp = Object.keys(STK_NAMES).find(c=>normCode(c)===k) || String(code);
+  return { code: ex ? ex.code : code, disp, name: (ex && ex.name) || STK_NAMES[disp] || String(code) };
+}
+// 寫進投資頁用的 stocks（並更新 BUNDLE 彙整）；回傳新紀錄，呼叫端負責 pushToGS
+function addDividendLocal(code, date, amt){
+  const info = stockInfo(code);
+  const it = {id: Date.now()+Math.floor(Math.random()*1000), code: info.code, name: info.name, date, type: 'dividend', price: 0, shares: 0, total: 0, dividend: amt};
+  stocks.unshift(it);
+  const bStock = (BUNDLE.stocks||[]).find(s => normCode(s.code) === normCode(info.code));
+  if(bStock) {
+    bStock.dividends = bStock.dividends || [];
+    bStock.dividends.push({date, amount: amt});
+    bStock.total_dividend = (bStock.total_dividend || 0) + amt;
+  }
+  saveBundleStocks();
+  return it;
+}
+
+// ══ 貼上元大網銀配息紀錄 → 自動記收入＋同步投資 ══
+let bankDivRows = [];
+function parseBankDividends(text){
+  const t = String(text||'').replace(/\u3000/g,' ').replace(/\s+/g,' ');
+  const re = /(\d{4}\/\d{1,2}\/\d{1,2})\s+(?:(\d{4}\/\d{1,2}\/\d{1,2})\s+)?(?:\d{1,2}:\d{2}(?::\d{2})?\s+)?基金配息\s+([\d,]+(?:\.\d+)?)\s+([\d,]+(?:\.\d+)?)\s+(.*?)(?=\s(?:入|出)?\s*\d{1,3}\s+\d{4}\/\d{1,2}\/\d{1,2}|\s小計|$)/g;
+  const out=[]; let m;
+  while((m=re.exec(t))){
+    const date=(m[2]||m[1]).replace(/\//g,'-').replace(/-(\d)(?=-|$)/g,'-0$1');
+    const amt=+m[3].replace(/,/g,''); const remark=m[5]||'';
+    const cm=remark.match(/(?:^|\s)(\d{4,6}[A-Z]?)(?:FUND)?\s*基金配息/i);
+    if(!amt) continue;
+    out.push({date, amt, code: cm?cm[1].toUpperCase():'', remark});
+  }
+  return out;
+}
+function bankDivDup(r){
+  const recDup = records.some(x=>x.type==='income' && x.date===r.date && Math.abs(x.amount-r.amt)<1 && (x.cat==='配息' || String(x.note).includes(r.code)));
+  const stkDup = r.code && stocks.some(x=>x.type==='dividend' && String(x.date).slice(0,10)===r.date && Math.abs((+x.dividend||0)-r.amt)<1 && normCode(x.code)===normCode(r.code));
+  return {recDup, stkDup};
+}
+function openBankDiv(text){
+  document.getElementById('bdText').value = text||'';
+  document.getElementById('bankDivModal').classList.add('on');
+  renderBankDiv();
+  if(!text) setTimeout(()=>document.getElementById('bdText').focus(),150);
+}
+function closeBankDiv(){ document.getElementById('bankDivModal').classList.remove('on'); }
+function renderBankDiv(){
+  const rows = parseBankDividends(document.getElementById('bdText').value);
+  bankDivRows = rows.map(r=>{ const d=bankDivDup(r), info=r.code?stockInfo(r.code):null; return {...r, ...d, info, on: !(d.recDup&&d.stkDup) && !!r.code}; });
+  const box=document.getElementById('bdList');
+  if(!document.getElementById('bdText').value.trim()){ box.innerHTML=''; }
+  else if(!bankDivRows.length){ box.innerHTML='<div class="empty" style="padding:14px 0">找不到「基金配息」的紀錄，請確認貼上的是元大網銀的交易明細</div>'; }
+  else box.innerHTML = bankDivRows.map((r,i)=>`<label class="bd-row${r.on?'':' off'}">
+      <input type="checkbox" ${r.on?'checked':''} ${r.code?'':'disabled'} onchange="bankDivRows[${i}].on=this.checked;updBankDivBtn();this.parentElement.classList.toggle('off',!this.checked)">
+      <div class="bd-m"><b>${r.info?r.info.disp+' '+r.info.name:'⚠ 看不出股票代號'}</b>
+        <small>${r.date.replace(/-/g,'/')}${r.recDup&&r.stkDup?' · 已記錄過':r.recDup?' · 收支已有，只補投資':r.stkDup?' · 投資已有，只補收支':''}</small></div>
+      <div class="bd-a">+${fmt(r.amt)}</div></label>`).join('');
+  updBankDivBtn();
+}
+function updBankDivBtn(){
+  const n=bankDivRows.filter(r=>r.on).length, tot=bankDivRows.filter(r=>r.on).reduce((a,r)=>a+r.amt,0);
+  const b=document.getElementById('bdBtn'); b.disabled=!n; b.textContent=n?`記錄 ${n} 筆配息（${fmt(tot)}）`:'記錄';
+}
+async function submitBankDiv(){
+  const sel=bankDivRows.filter(r=>r.on); if(!sel.length) return;
+  const recs=[], stks=[];
+  sel.forEach((r,i)=>{
+    if(!r.recDup){
+      const rec={id:Date.now()+9e6+i, date:r.date, type:'income', amount:r.amt, cat:'配息', note:`${r.info.disp} ${r.info.name} 配息`, payment:'轉帳', isBiz:false};
+      records.unshift(rec); recs.push(rec);
+    }
+    if(!r.stkDup) stks.push(addDividendLocal(r.code, r.date, r.amt));
+  });
+  setLS('rn', records.filter(x=>x.id>9e6));
+  closeBankDiv();
+  if(curPg==='ie') renderIE();
+  if(curPg==='dash') renderDash();
+  if(curPg==='assets') renderSk();
+  if(curPg==='invest') renderInvest();
+  toast(`✅ 已記錄 ${sel.length} 筆配息：收入 ${recs.length} 筆、投資 ${stks.length} 筆`,3000);
+  for(const r of recs) await pushToGS('records', r);
+  for(const st of stks) await pushToGS('stocks', st);
+}
+// 在記帳本任何地方貼上含「基金配息」的網銀明細，就自動打開確認視窗
+document.addEventListener('paste', e=>{
+  const t=(e.clipboardData||window.clipboardData)?.getData('text')||'';
+  if(!/基金配息/.test(t) || !/\d{4}\/\d{1,2}\/\d{1,2}/.test(t)) return;
+  if(e.target && e.target.id==='bdText'){ setTimeout(renderBankDiv,0); return; }
+  e.preventDefault();
+  ['qModal','eModal'].forEach(id=>document.getElementById(id)?.classList.remove('on'));
+  openBankDiv(t);
+});
 
 // ── 投資買入快填 ──
 function openBuyQuick() {
