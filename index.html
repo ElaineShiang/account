@@ -209,6 +209,10 @@ body{font-family:'Noto Serif TC',serif;background:var(--paper);color:var(--ink);
 .un-chip.e{background:#fff;border:1px dashed var(--border);color:var(--muted)}
 .un-sel{font-size:15px!important;padding:7px 30px 7px 10px!important}
 .un-n{font-size:12px;color:var(--rust);text-align:right;margin-top:4px}
+.bd-up{display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;border:2px dashed var(--gold);border-radius:12px;padding:18px 12px;font-size:17px;font-weight:700;color:var(--ink);background:#fffaf0;cursor:pointer;text-align:center}
+.bd-up small{width:100%;font-size:12px;font-weight:400;color:var(--muted)}
+.bd-stat{margin-top:10px;font-size:14px;padding:9px 12px;border-radius:9px;background:#e7f4ed;color:#1f6b47}
+.bd-stat.warn{background:#fbeae3;color:#a23e1c}
 .bd-row{display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid var(--border);border-radius:11px;margin-bottom:8px;background:var(--card);cursor:pointer}
 .bd-row.off{opacity:.45}
 .bd-row input{width:20px;height:20px;accent-color:var(--ink);flex-shrink:0}
@@ -307,7 +311,7 @@ input[type=number]::-webkit-inner-spin-button{opacity:1}
     <button class="srch-clr" onclick="clearSrch()">清除</button>
   </div>
   <div style="display:flex;justify-content:flex-end;gap:6px;margin-bottom:8px">
-    <button onclick="openBankDiv('')" style="padding:5px 14px;border-radius:16px;border:1.5px solid var(--border);background:var(--paper);font-size:12px;color:var(--muted);cursor:pointer;font-family:'Noto Serif TC',serif;font-weight:600">📋 貼上配息</button>
+    <button onclick="openBankDiv('')" style="padding:5px 14px;border-radius:16px;border:1.5px solid var(--border);background:var(--paper);font-size:12px;color:var(--muted);cursor:pointer;font-family:'Noto Serif TC',serif;font-weight:600">📷 配息截圖</button>
     <button onclick="openUnify()" style="padding:5px 14px;border-radius:16px;border:1.5px solid var(--border);background:var(--paper);font-size:12px;color:var(--muted);cursor:pointer;font-family:'Noto Serif TC',serif;font-weight:600">🔁 統一類別</button>
     <button onclick="openCleanup()" style="padding:5px 14px;border-radius:16px;border:1.5px solid var(--border);background:var(--paper);font-size:12px;color:var(--muted);cursor:pointer;font-family:'Noto Serif TC',serif;font-weight:600">🧹 整理歷史</button>
     <button id="batchBtn" onclick="toggleBatch()" style="padding:5px 14px;border-radius:16px;border:1.5px solid var(--border);background:var(--paper);font-size:12px;color:var(--muted);cursor:pointer;font-family:'Noto Serif TC',serif;font-weight:600;transition:all .15s">
@@ -1320,11 +1324,17 @@ input[type=number]::-webkit-inner-spin-button{opacity:1}
 <!-- 貼上網銀配息 Modal -->
 <div class="modal-bg" id="bankDivModal">
   <div class="modal">
-    <div class="modal-ttl">📋 貼上元大配息紀錄
+    <div class="modal-ttl">📷 元大配息紀錄
       <button class="modal-x" onclick="closeBankDiv()">✕</button>
     </div>
-    <div style="font-size:13px;color:var(--muted);margin-bottom:8px;line-height:1.6">在元大網銀的交易明細，把有「基金配息」的那幾列複製下來，貼到下面。會同時記成「配息」收入，並同步到投資頁。已經記過的會自動跳過。</div>
-    <textarea class="fi" id="bdText" rows="4" placeholder="在這裡貼上…" oninput="renderBankDiv()" style="font-size:14px;min-height:90px;font-family:inherit"></textarea>
+    <div style="font-size:13px;color:var(--muted);margin-bottom:10px;line-height:1.6">上傳元大網銀或 App 的交易明細<b>截圖</b>，或是貼上複製的文字都可以。會同時記成「配息」收入，並同步到投資頁；已經記過的會自動跳過。</div>
+    <label class="bd-up">📷 上傳截圖／檔案<small>可一次選多張</small>
+      <input type="file" id="bdFile" accept="image/*,.txt,.csv" multiple onchange="bankDivFiles(this.files);this.value=''" style="display:none">
+    </label>
+    <div id="bdStat" class="bd-stat" style="display:none"></div>
+    <details id="bdTextBox" style="margin-top:10px"><summary style="font-size:13px;color:var(--muted);cursor:pointer">辨識出的文字／貼上文字（可修改）</summary>
+      <textarea class="fi" id="bdText" rows="4" placeholder="也可以在這裡貼上網銀複製的文字…" oninput="renderBankDiv()" style="font-size:14px;min-height:90px;font-family:inherit;margin-top:6px"></textarea>
+    </details>
     <div id="bdList" style="margin-top:10px;max-height:46vh;overflow-y:auto"></div>
     <div style="height:10px"></div>
     <div style="display:flex;gap:8px">
@@ -2266,7 +2276,7 @@ document.addEventListener('keydown',e=>{if(e.target&&(e.target.id==='eNote'||e.t
 document.addEventListener('input',e=>{if(e.target&&e.target.id==='qNote'){const t=e.target;t.style.height='auto';t.style.height=Math.max(t.scrollHeight+2,100)+'px';}});
 
 // ══ 版本檢查：手機瀏覽器常會留著舊版網頁，有新版就提示更新 ══
-const APP_VER='2026-12-17a';
+const APP_VER='2026-12-17b';
 async function checkAppVersion(){
   try{
     if(location.protocol==='file:') return;
@@ -4979,17 +4989,30 @@ function addDividendLocal(code, date, amt){
 // ══ 貼上元大網銀配息紀錄 → 自動記收入＋同步投資 ══
 let bankDivRows = [];
 function parseBankDividends(text){
-  const t = String(text||'').replace(/\u3000/g,' ').replace(/\s+/g,' ');
-  const re = /(\d{4}\/\d{1,2}\/\d{1,2})\s+(?:(\d{4}\/\d{1,2}\/\d{1,2})\s+)?(?:\d{1,2}:\d{2}(?::\d{2})?\s+)?基金配息\s+([\d,]+(?:\.\d+)?)\s+([\d,]+(?:\.\d+)?)\s+(.*?)(?=\s(?:入|出)?\s*\d{1,3}\s+\d{4}\/\d{1,2}\/\d{1,2}|\s小計|$)/g;
-  const out=[]; let m;
-  while((m=re.exec(t))){
-    const date=(m[2]||m[1]).replace(/\//g,'-').replace(/-(\d)(?=-|$)/g,'-0$1');
-    const amt=+m[3].replace(/,/g,''); const remark=m[5]||'';
-    const cm=remark.match(/(?:^|\s)(\d{4,6}[A-Z]?)(?:FUND)?\s*基金配息/i);
-    if(!amt) continue;
-    out.push({date, amt, code: cm?cm[1].toUpperCase():'', remark});
+  const t = String(text||'').replace(/\u3000/g,' ').replace(/[，]/g,',').replace(/\s+/g,' ');
+  // 1) 找配息列：日期 (日期) (時間) 基金配息 金額 餘額
+  const rowRe = /(\d{4}\/\d{1,2}\/\d{1,2})\s+(?:(\d{4}\/\d{1,2}\/\d{1,2})\s+)?(?:\d{1,2}:\d{2}(?::\d{2})?\s+)?(?:基\s*金\s*)?配\s*息\s+([\d,]+(?:\.\d+)?)\s+([\d,]+(?:\.\d+)?)/g;
+  const rows=[]; let m;
+  while((m=rowRe.exec(t))){
+    const amt=+m[3].replace(/,/g,''); if(!amt) continue;
+    const date=(m[2]||m[1]).split('/').map((x,i)=>i?x.padStart(2,'0'):x).join('-');
+    rows.push({date, amt, code:'', pos:m.index, end:rowRe.lastIndex});
   }
-  return out;
+  // 2) 找股票代號（ETF 00 開頭，或後面接 FUND／基金）
+  const codeRe = /(?:^|[^\dA-Z])(00\d{2,4}[A-Z]?|\d{4,6}[A-Z]?(?=\s*(?:FUND|基\s*金)))(?:FUND)?(?![\d])/gi;
+  const codes=[];
+  while((m=codeRe.exec(t))){
+    const c=m[1].toUpperCase(); const p=m.index+m[0].indexOf(m[1]);
+    if(rows.some(r=>p>=r.pos && p<r.end)) continue; // 在日期金額區段內的數字不算
+    codes.push({c,p,used:false});
+  }
+  // 3) 每列配最近的代號（全域由近到遠配對）
+  const pairs=[];
+  rows.forEach((r,i)=>codes.forEach((c,j)=>{ const d = c.p>=r.end ? c.p-r.end : r.pos-c.p; pairs.push({i,j,d: d + (c.p>=r.end?0:5)}); }));
+  pairs.sort((a,b)=>a.d-b.d);
+  const rowDone=new Set();
+  for(const pr of pairs){ if(rowDone.has(pr.i)||codes[pr.j].used) continue; rows[pr.i].code=codes[pr.j].c; codes[pr.j].used=true; rowDone.add(pr.i); }
+  return rows.map(({date,amt,code})=>({date,amt,code}));
 }
 function bankDivDup(r){
   const recDup = records.some(x=>x.type==='income' && x.date===r.date && Math.abs(x.amount-r.amt)<1 && (x.cat==='配息' || String(x.note).includes(r.code)));
@@ -4998,24 +5021,61 @@ function bankDivDup(r){
 }
 function openBankDiv(text){
   document.getElementById('bdText').value = text||'';
+  document.getElementById('bdStat').style.display='none';
+  document.getElementById('bdTextBox').open = !!text;
   document.getElementById('bankDivModal').classList.add('on');
   renderBankDiv();
-  if(!text) setTimeout(()=>document.getElementById('bdText').focus(),150);
+}
+// 截圖辨識（Tesseract.js，在手機上執行，圖片不會上傳到任何地方）
+function loadTesseract(){
+  if(window.Tesseract) return Promise.resolve();
+  return new Promise((res,rej)=>{ const sc=document.createElement('script'); sc.src='https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js'; sc.onload=res; sc.onerror=()=>rej(new Error('無法載入辨識工具，請確認網路')); document.head.appendChild(sc); });
+}
+async function bankDivFiles(files){
+  files=[...(files||[])]; if(!files.length) return;
+  const st=document.getElementById('bdStat'), ta=document.getElementById('bdText');
+  st.style.display=''; st.className='bd-stat';
+  let worker=null, texts=[];
+  try{
+    for(let i=0;i<files.length;i++){
+      const f=files[i], tag=files.length>1?`（${i+1}/${files.length}）`:'';
+      if(!/^image\//.test(f.type)){ texts.push(await f.text()); continue; }
+      if(!worker){
+        st.textContent='⏳ 載入辨識工具…第一次約 5-10 秒';
+        await loadTesseract();
+        worker=await Tesseract.createWorker(['chi_tra','eng'],1,{logger:m=>{ if(m.status==='recognizing text') st.textContent=`🔍 辨識中${tag} ${Math.round(m.progress*100)}%`; }});
+        await worker.setParameters({tessedit_pageseg_mode:'6',preserve_interword_spaces:'1'});
+      }
+      st.textContent=`🔍 辨識中${tag}…`;
+      const {data:{text}}=await worker.recognize(f);
+      texts.push(text);
+    }
+    ta.value=(ta.value.trim()?ta.value.trim()+'\n':'')+texts.join('\n');
+    renderBankDiv();
+    const n=bankDivRows.length;
+    st.textContent=n?`✅ 找到 ${n} 筆配息，請確認下面的內容`:'⚠️ 截圖裡找不到「基金配息」，請確認截圖有包含交易說明和金額';
+    if(!n){ st.className='bd-stat warn'; document.getElementById('bdTextBox').open=true; }
+  }catch(e){ st.className='bd-stat warn'; st.textContent='⚠️ '+(e.message||'辨識失敗'); }
+  finally{ if(worker) worker.terminate(); }
 }
 function closeBankDiv(){ document.getElementById('bankDivModal').classList.remove('on'); }
 function renderBankDiv(){
   const rows = parseBankDividends(document.getElementById('bdText').value);
   bankDivRows = rows.map(r=>{ const d=bankDivDup(r), info=r.code?stockInfo(r.code):null; return {...r, ...d, info, on: !(d.recDup&&d.stkDup) && !!r.code}; });
+  renderBankDivRows();
+}
+function renderBankDivRows(){
   const box=document.getElementById('bdList');
   if(!document.getElementById('bdText').value.trim()){ box.innerHTML=''; }
   else if(!bankDivRows.length){ box.innerHTML='<div class="empty" style="padding:14px 0">找不到「基金配息」的紀錄，請確認貼上的是元大網銀的交易明細</div>'; }
   else box.innerHTML = bankDivRows.map((r,i)=>`<label class="bd-row${r.on?'':' off'}">
-      <input type="checkbox" ${r.on?'checked':''} ${r.code?'':'disabled'} onchange="bankDivRows[${i}].on=this.checked;updBankDivBtn();this.parentElement.classList.toggle('off',!this.checked)">
-      <div class="bd-m"><b>${r.info?r.info.disp+' '+r.info.name:'⚠ 看不出股票代號'}</b>
+      <input type="checkbox" ${r.on?'checked':''} ${r.code?'':'disabled'} onclick="event.stopPropagation()" onchange="bankDivRows[${i}].on=this.checked;updBankDivBtn();this.parentElement.classList.toggle('off',!this.checked)">
+      <div class="bd-m"><b>${r.info?r.info.disp+' '+r.info.name:`<select class="fs" style="font-size:14px;padding:6px 28px 6px 8px;min-height:0" onclick="event.stopPropagation()" onchange="bdSetCode(${i},this.value)"><option value="">⚠ 選擇股票</option>${Object.entries(STK_NAMES).map(([c,n])=>`<option value="${c}">${c} ${n}</option>`).join('')}</select>`}</b>
         <small>${r.date.replace(/-/g,'/')}${r.recDup&&r.stkDup?' · 已記錄過':r.recDup?' · 收支已有，只補投資':r.stkDup?' · 投資已有，只補收支':''}</small></div>
       <div class="bd-a">+${fmt(r.amt)}</div></label>`).join('');
   updBankDivBtn();
 }
+function bdSetCode(i,c){ const r=bankDivRows[i]; if(!c) return; r.code=c; Object.assign(r,bankDivDup(r)); r.info=stockInfo(c); r.on=!(r.recDup&&r.stkDup); const keep=bankDivRows; renderBankDivRows(); }
 function updBankDivBtn(){
   const n=bankDivRows.filter(r=>r.on).length, tot=bankDivRows.filter(r=>r.on).reduce((a,r)=>a+r.amt,0);
   const b=document.getElementById('bdBtn'); b.disabled=!n; b.textContent=n?`記錄 ${n} 筆配息（${fmt(tot)}）`:'記錄';
@@ -5042,7 +5102,15 @@ async function submitBankDiv(){
 }
 // 在記帳本任何地方貼上含「基金配息」的網銀明細，就自動打開確認視窗
 document.addEventListener('paste', e=>{
-  const t=(e.clipboardData||window.clipboardData)?.getData('text')||'';
+  const cd=e.clipboardData||window.clipboardData;
+  const imgs=[...(cd?.files||[])].filter(f=>/^image\//.test(f.type));
+  const tg=e.target, typing=tg&&(tg.tagName==='INPUT'||tg.tagName==='TEXTAREA')&&tg.id!=='bdText';
+  if(imgs.length && !typing){
+    e.preventDefault();
+    if(!document.getElementById('bankDivModal').classList.contains('on')) openBankDiv('');
+    bankDivFiles(imgs); return;
+  }
+  const t=cd?.getData('text')||'';
   if(!/基金配息/.test(t) || !/\d{4}\/\d{1,2}\/\d{1,2}/.test(t)) return;
   if(e.target && e.target.id==='bdText'){ setTimeout(renderBankDiv,0); return; }
   e.preventDefault();
